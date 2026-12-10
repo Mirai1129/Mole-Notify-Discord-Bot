@@ -1,19 +1,3 @@
-"""Admin-only extension management.
-
-Security boundary: the runtime ``ADMIN_IDS`` check in
-:func:`src.core.permissions.require_admin` — *not*
-``default_member_permissions=administrator`` on the slash command,
-which is only a Discord-side hint for the client UI and can be
-changed by server admins. Every subcommand is decorated with
-``@require_admin``; there is no per-command owner check here.
-
-Extension names are validated twice: they must match a safe dotted
-module pattern *and* be in the discoverable allowlist from
-:func:`src.utils.extensions.walk_extensions`. Anything else gets a
-generic ephemeral error. Failures are logged server-side with the full
-exception; the user only ever sees a generic message (no ``{e}`` leak).
-"""
-
 from __future__ import annotations
 
 import logging
@@ -38,8 +22,6 @@ _ACTION_PAST_TENSE = {"load": "Loaded", "unload": "Unloaded", "reload": "Reloade
 
 
 class Extensions(BotCogs, name="Extensions"):
-    """Load, unload, reload, and list extensions — admins only."""
-
     def __init__(self, bot: commands.Bot) -> None:
         super().__init__(bot=bot)
 
@@ -49,7 +31,6 @@ class Extensions(BotCogs, name="Extensions"):
         action: Action,
         extension: str,
     ) -> None:
-        """Validate and load/unload/reload one extension."""
         if not _EXTENSION_RE.fullmatch(extension) or not is_discoverable_extension(
             extension
         ):
@@ -66,8 +47,6 @@ class Extensions(BotCogs, name="Extensions"):
         try:
             manage(extension)
         except commands.ExtensionError:
-            # Full detail goes to the server log only; the user sees a
-            # generic message so internals / paths never leak to Discord.
             log.exception("Failed to %s extension %s", action, extension)
             await interaction.response.send_message(
                 f"❌ Failed to {action} that extension.", ephemeral=True
@@ -78,8 +57,6 @@ class Extensions(BotCogs, name="Extensions"):
                 f"✅ {past} `{extension}`", ephemeral=True
             )
 
-    # The parent group. It has no body of its own — Discord requires a
-    # callback, but it is never actually invoked once subcommands exist.
     @nextcord.slash_command(
         name="extensions",
         description="Manage bot extensions (admin only)",
@@ -125,5 +102,4 @@ class Extensions(BotCogs, name="Extensions"):
 
 
 def setup(bot: commands.Bot) -> None:
-    """Load the Extensions management cog."""
     bot.add_cog(Extensions(bot))
