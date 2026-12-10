@@ -1,10 +1,3 @@
-"""Bot entry point.
-
-Nothing runs at import time: :func:`create_bot` builds the bot and
-:func:`main` starts it. A missing token is a clean ``exit(2)`` with a
-log message, not an unhandled exception.
-"""
-
 from __future__ import annotations
 
 import sys
@@ -22,19 +15,10 @@ log = get_logger(__name__)
 
 
 def _build_intents() -> nextcord.Intents:
-    """Least-privilege intents: only what the bot actually uses.
-
-    * ``guilds`` — slash commands and guild context.
-    * ``voice_states`` — ``on_voice_state_update`` notices.
-
-    Previously ``Intents.all()`` requested every privileged intent
-    (members, presences, message content, …) that this bot never uses.
-    """
     return nextcord.Intents(guilds=True, voice_states=True)
 
 
 def create_bot() -> commands.Bot:
-    """Create the bot and register its ready handler."""
     bot = commands.Bot(intents=_build_intents())
 
     @bot.event
@@ -45,7 +29,6 @@ def create_bot() -> commands.Bot:
 
 
 def load_extensions(bot: commands.Bot) -> None:
-    """Load every extension discovered under src/, isolating failures."""
     for extension in walk_extensions():
         try:
             bot.load_extension(extension)
@@ -55,10 +38,6 @@ def load_extensions(bot: commands.Bot) -> None:
 
 
 def main() -> int:
-    """Set up logging, load extensions, and run the bot.
-
-    Returns ``2`` when no bot token is configured.
-    """
     setup_logging()
     settings = load_settings()
     if not settings.has_token:
