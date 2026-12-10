@@ -1,5 +1,3 @@
-"""Voice-state events: post join / leave / move notices."""
-
 from __future__ import annotations
 
 import logging
@@ -21,7 +19,6 @@ def _build_voice_embed(
     before: nextcord.VoiceState,
     after: nextcord.VoiceState,
 ) -> nextcord.Embed | None:
-    """Build the voice-event embed, or ``None`` when nothing changed."""
     if before.channel == after.channel:
         return None
 
@@ -34,7 +31,7 @@ def _build_voice_embed(
     elif before.channel is not None and after.channel is not None:
         description = f"{before.channel.mention} → {after.channel.mention}"
         color = nextcord.Color.blue()
-    else:  # Both channels are None; nothing to report.
+    else:
         return None
 
     embed = nextcord.Embed(
@@ -48,8 +45,6 @@ def _build_voice_embed(
 
 
 class Event(BotCogs):
-    """Voice-state event listener."""
-
     def __init__(self, bot: commands.Bot) -> None:
         super().__init__(bot=bot)
 
@@ -79,5 +74,4 @@ class Event(BotCogs):
 
 
 def setup(bot: commands.Bot) -> None:
-    """Load the Event cog."""
     bot.add_cog(Event(bot))
