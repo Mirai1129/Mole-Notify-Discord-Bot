@@ -11,6 +11,44 @@ cp .env.example .env   # then fill in DISCORD_BOT_TOKEN
 cp config-example.yaml config.yaml   # then fill in config
 ```
 
+## Environments: prod and beta
+
+Set the mode in `.env`:
+
+```bash
+ENV_MODE=prod   # or ENV_MODE=beta
+```
+
+`config.yaml` has a section per mode:
+
+```yaml
+prod:
+  guild_ids:
+    - 111111
+  admin_ids:
+    - 111111
+  channels:
+    voice_event_channel_id: 111111
+beta:
+  guild_ids:
+    - 222222
+  admin_ids:
+    - 222222
+  channels:
+    voice_event_channel_id: 222222
+```
+
+The token is per mode too: `DISCORD_BOT_TOKEN_PROD` for prod and
+`DISCORD_BOT_TOKEN_BETA` for beta, each falling back to
+`DISCORD_BOT_TOKEN` when unset. A flat `config.yaml` without
+`prod:` / `beta:` sections still works and is treated as prod.
+
+Run beta with:
+
+```bash
+ENV_MODE=beta ./run.sh
+```
+
 ## Running project
 
 ```bash
@@ -60,3 +98,23 @@ uv run ruff format .   # apply formatting
 Ruff is a dev dependency (`[dependency-groups] dev` in
 `pyproject.toml`, line length 88). Run `uv sync --group dev` (or
 `uv lock` first if you change dependencies) to install it.
+
+## Tests
+
+Stdlib `unittest` only — no extra test dependencies:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Tests use temporary config / `.env` files and mocked Discord
+objects, so they never touch the real bot token or the network.
+`bot.run()` is never called. To run them, `nextcord`,
+`python-dotenv` and `pyyaml` need to be installed (`uv sync`).
+
+`tests/test_config.py` covers prod/beta settings, `test_permissions.py`
+covers the admin/user split, `test_extensions_discovery.py` covers
+extension discovery, `test_main.py` covers intents and bot startup,
+`test_events.py` covers voice-event embeds, and
+`test_integration.py` is an end-to-end smoke test that loads the bot
+with dummy prod and beta configs.
