@@ -4,7 +4,7 @@ import os
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from dotenv import load_dotenv
@@ -18,9 +18,18 @@ _ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 _DEFAULT_CONFIG_PATH = _ROOT_DIR / "config.yaml"
 _DEFAULT_ENV_PATH = _ROOT_DIR / ".env"
 
+_Mode = Literal["prod", "beta"]
+
+_TOKEN_ENV_VARS: dict[_Mode, str] = {
+    "prod": "DISCORD_BOT_TOKEN_PROD",
+    "beta": "DISCORD_BOT_TOKEN_BETA",
+}
+
 
 @dataclass(frozen=True, slots=True)
 class Settings:
+    mode: _Mode
+    token_env_var: str
     admin_ids: frozenset[int]
     guild_ids: tuple[int, ...]
     voice_event_channel_id: int
@@ -29,6 +38,14 @@ class Settings:
     @property
     def has_token(self) -> bool:
         return bool(self.discord_bot_token)
+
+    @property
+    def is_beta(self) -> bool:
+        return self.mode == "beta"
+
+    @property
+    def is_prod(self) -> bool:
+        return self.mode == "prod"
 
 
 def _validate_id_list(value: Any, *, field: str) -> tuple[int, ...]:
@@ -70,6 +87,24 @@ def _load_config_file(path: Path) -> dict[str, Any]:
     return data
 
 
+def _parse_mode() -> _Mode:
+    raw = (os.getenv("ENV_MODE") or os.getenv("MODE") or "prod").strip().lower()
+    if raw not in ("prod", "beta"):
+        msg = f"Invalid ENV_MODE: {raw!r}, expected 'prod' or 'beta'"
+        raise ValueError(msg)
+    return "prod" if raw == "prod" else "beta"
+
+
+def _select_section(raw: dict[str, Any], *, mode: _Mode, path: Path) -> dict[str, Any]:
+    if "prod" in raw or "beta" in raw:
+        section = raw.get(mode)
+        if not isinstance(section, dict):
+            msg = f"Config for mode {mode!r} is missing in {path}"
+            raise ValueError(msg)
+        return section
+    return raw
+
+
 @lru_cache(maxsize=1)
 def load_settings(
     config_path: Path | str | None = None,
@@ -79,11 +114,14 @@ def load_settings(
     resolved_env = Path(env_path) if env_path else _DEFAULT_ENV_PATH
     load_dotenv(resolved_env)
 
+    mode = _parse_mode()
     raw = _load_config_file(resolved_config)
-    admin_ids = _validate_id_list(raw.get("admin_ids", []), field="admin_ids")
-    guild_ids = _validate_id_list(raw.get("guild_ids", []), field="guild_ids")
+    section = _select_section(raw, mode=mode, path=resolved_config)
 
-    channels = raw.get("channels")
+    admin_ids = _validate_id_list(section.get("admin_ids", []), field="admin_ids")
+    guild_ids = _validate_id_list(section.get("guild_ids", []), field="guild_ids")
+
+    channels = section.get("channels")
     if not isinstance(channels, dict):
         msg = "channels must be a mapping with voice_event_channel_id"
         raise ValueError(msg)
@@ -92,9 +130,12 @@ def load_settings(
         field="channels.voice_event_channel_id",
     )
 
-    token = (os.getenv("DISCORD_BOT_TOKEN") or "").strip()
+    token_env_var = _TOKEN_ENV_VARS[mode]
+    token = (os.getenv(token_env_var) or os.getenv("DISCORD_BOT_TOKEN") or "").strip()
 
     return Settings(
+        mode=mode,
+        token_env_var=token_env_var,
         admin_ids=frozenset(admin_ids),
         guild_ids=guild_ids,
         voice_event_channel_id=voice_event_channel_id,
@@ -105,6 +146,7 @@ def load_settings(
 _COMPAT_NAMES = {
     "ADMIN_IDS",
     "GUILD_IDS",
+    "MODE",
     "VOICE_EVENT_CHANNEL_ID",
     "DISCORD_BOT_TOKEN",
 }
@@ -118,6 +160,7 @@ def __getattr__(name: str) -> Any:
     return {
         "ADMIN_IDS": settings.admin_ids,
         "GUILD_IDS": settings.guild_ids,
+        "MODE": settings.mode,
         "VOICE_EVENT_CHANNEL_ID": settings.voice_event_channel_id,
         "DISCORD_BOT_TOKEN": settings.discord_bot_token,
     }[name]
