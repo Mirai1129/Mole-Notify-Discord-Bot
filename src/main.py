@@ -40,8 +40,13 @@ def load_extensions(bot: commands.Bot) -> None:
 def main() -> int:
     setup_logging()
     settings = load_settings()
+    log.info("Starting in %s mode", settings.mode)
     if not settings.has_token:
-        log.error("DISCORD_BOT_TOKEN is not set. Set it in .env and try again.")
+        log.error(
+            "%s is not set for mode %s. Set it in .env and try again.",
+            settings.token_env_var,
+            settings.mode,
+        )
         return 2
 
     bot = create_bot()
