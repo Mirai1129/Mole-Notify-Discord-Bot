@@ -17,7 +17,8 @@ def _defines_setup(source_path: str) -> bool:
         with open(source_path, encoding="utf-8") as handle:
             tree = ast.parse(handle.read(), filename=source_path)
     except _PARSE_ERRORS:
-        return False
+        # Keep broken files listed so loading them fails loudly, with a traceback.
+        return True
     return any(
         isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
         and node.name == "setup"

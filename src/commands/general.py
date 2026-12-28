@@ -15,7 +15,7 @@ class GeneralCommand(BotCogs, name="General"):
     def __init__(self, bot: commands.Bot) -> None:
         super().__init__(bot=bot)
 
-    @nextcord.slash_command(guild_ids=_GUILD_IDS)
+    @nextcord.slash_command(description="Show the bot's latency", guild_ids=_GUILD_IDS)
     async def ping(self, interaction: nextcord.Interaction) -> None:
         await interaction.response.send_message(
             f"Pong! {self.bot.latency * 1000:.2f} ms", ephemeral=True

@@ -1,2 +1,4 @@
-source .venv/bin/activate
-python -m src.main
+#!/usr/bin/env bash
+set -e
+cd "$(dirname "$0")"
+uv run python -m src.main

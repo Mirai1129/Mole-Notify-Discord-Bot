@@ -6,7 +6,7 @@ A nextcord bot using the cog + extension pattern, loosely modeled on the
 ## Environment settings
 
 ```bash
-uv sync            # or: pip install -r requirements.txt
+uv sync
 cp .env.example .env   # then fill in DISCORD_BOT_TOKEN
 cp config-example.yaml config.yaml   # then fill in config
 ```
@@ -38,9 +38,10 @@ beta:
     voice_event_channel_id: 222222
 ```
 
-The token is per mode too: `DISCORD_BOT_TOKEN_PROD` for prod and
-`DISCORD_BOT_TOKEN_BETA` for beta, each falling back to
-`DISCORD_BOT_TOKEN` when unset. A flat `config.yaml` without
+The token is per mode too: `DISCORD_BOT_TOKEN_PROD` for prod, falling
+back to `DISCORD_BOT_TOKEN` when unset, and `DISCORD_BOT_TOKEN_BETA`
+for beta. Beta has no fallback, so it can never start the production
+bot by mistake. A flat `config.yaml` without
 `prod:` / `beta:` sections still works and is treated as prod.
 
 Run beta with:

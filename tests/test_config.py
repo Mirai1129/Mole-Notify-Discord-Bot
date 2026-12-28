@@ -81,7 +81,7 @@ class TestLoadSettings(unittest.TestCase):
         self.assertTrue(settings.has_token)
 
     def test_beta_loads_beta_section(self):
-        settings = self._load("ENV_MODE=beta\nDISCORD_BOT_TOKEN=beta-token\n")
+        settings = self._load("ENV_MODE=beta\nDISCORD_BOT_TOKEN_BETA=beta-token\n")
         self.assertEqual(settings.mode, "beta")
         self.assertTrue(settings.is_beta)
         self.assertFalse(settings.is_prod)
@@ -211,11 +211,14 @@ class TestLoadSettings(unittest.TestCase):
         self.assertEqual(settings.discord_bot_token, "beta-only")
         self.assertEqual(settings.token_env_var, "DISCORD_BOT_TOKEN_BETA")
 
-    def test_token_falls_back_to_generic_token(self):
+    def test_prod_token_falls_back_to_generic_token(self):
         settings = self._load("DISCORD_BOT_TOKEN=generic\n")
         self.assertEqual(settings.discord_bot_token, "generic")
-        beta = self._load("ENV_MODE=beta\nDISCORD_BOT_TOKEN=generic\n")
-        self.assertEqual(beta.discord_bot_token, "generic")
+
+    def test_beta_token_does_not_fall_back_to_generic_token(self):
+        settings = self._load("ENV_MODE=beta\nDISCORD_BOT_TOKEN=generic\n")
+        self.assertEqual(settings.discord_bot_token, "")
+        self.assertFalse(settings.has_token)
 
     def test_missing_token_has_token_false(self):
         settings = self._load("")
@@ -233,7 +236,7 @@ class TestLoadSettings(unittest.TestCase):
         self.assertIs(first, second)
 
     def test_lazy_compat_names_return_selected_mode_values(self):
-        self._write_env("ENV_MODE=beta\nDISCORD_BOT_TOKEN=beta-token\n")
+        self._write_env("ENV_MODE=beta\nDISCORD_BOT_TOKEN_BETA=beta-token\n")
         load_settings.cache_clear()
         with (
             mock.patch.object(config_module, "_DEFAULT_CONFIG_PATH", self._config_path),

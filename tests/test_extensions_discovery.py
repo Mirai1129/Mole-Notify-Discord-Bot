@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -54,6 +55,18 @@ class TestWalkExtensions(unittest.TestCase):
     def test_is_discoverable_extension_false_for_path_traversal(self):
         self.assertFalse(is_discoverable_extension("../../../etc/passwd"))
         self.assertFalse(is_discoverable_extension("src.commands.general; rm -rf /"))
+
+    def test_file_with_syntax_error_is_still_listed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "broken.py"
+            path.write_text("def setup(bot)\n    pass\n", encoding="utf-8")
+            self.assertTrue(extensions_module._defines_setup(str(path)))
+
+    def test_file_without_setup_is_not_listed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "helper.py"
+            path.write_text("VALUE = 1\n", encoding="utf-8")
+            self.assertFalse(extensions_module._defines_setup(str(path)))
 
     def test_walk_extensions_skips_private_modules(self):
         for name in walk_extensions():

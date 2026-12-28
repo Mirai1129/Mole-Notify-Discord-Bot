@@ -1,7 +1,7 @@
 [project]
 name = "mole-notify-discord-bot"
 version = "0.1.0"
-description = "Add your description here"
+description = "A nextcord bot that posts voice channel activity to a text channel"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [

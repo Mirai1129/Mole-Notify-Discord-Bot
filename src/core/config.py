@@ -131,7 +131,10 @@ def load_settings(
     )
 
     token_env_var = _TOKEN_ENV_VARS[mode]
-    token = (os.getenv(token_env_var) or os.getenv("DISCORD_BOT_TOKEN") or "").strip()
+    token = os.getenv(token_env_var)
+    if not token and mode == "prod":
+        # Beta never falls back, so it can't start the production bot by mistake.
+        token = os.getenv("DISCORD_BOT_TOKEN")
 
     return Settings(
         mode=mode,
@@ -139,7 +142,7 @@ def load_settings(
         admin_ids=frozenset(admin_ids),
         guild_ids=guild_ids,
         voice_event_channel_id=voice_event_channel_id,
-        discord_bot_token=token,
+        discord_bot_token=(token or "").strip(),
     )
 
 

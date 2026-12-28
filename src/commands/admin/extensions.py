@@ -51,18 +51,32 @@ class Extensions(BotCogs, name="Extensions"):
             "unload": self.bot.unload_extension,
             "reload": self.bot.reload_extension,
         }[action]
+        # Syncing with Discord can take longer than the 3-second reply limit.
+        await interaction.response.defer(ephemeral=True)
         try:
             manage(extension)
         except commands.ExtensionError:
             log.exception("Failed to %s extension %s", action, extension)
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 f"❌ Failed to {action} that extension.", ephemeral=True
             )
-        else:
-            past = _ACTION_PAST_TENSE[action]
-            await interaction.response.send_message(
-                f"✅ {past} `{extension}`", ephemeral=True
-            )
+            return
+
+        message = f"✅ {_ACTION_PAST_TENSE[action]} `{extension}`"
+        if not await self._sync_commands():
+            message += "\n⚠️ Discord's command list could not be updated."
+        await interaction.followup.send(message, ephemeral=True)
+
+    async def _sync_commands(self) -> bool:
+        synced = True
+        # Without configured guilds the commands are global, synced with None.
+        for guild_id in load_settings().guild_ids or (None,):
+            try:
+                await self.bot.sync_application_commands(guild_id=guild_id)
+            except nextcord.HTTPException:
+                log.exception("Failed to sync commands for guild %s", guild_id)
+                synced = False
+        return synced
 
     @nextcord.slash_command(
         name="extensions",

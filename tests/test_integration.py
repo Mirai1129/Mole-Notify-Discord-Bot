@@ -9,6 +9,8 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import nextcord
+
 import src.core.config as config_module
 from src.core.config import load_settings
 from src.core.permissions import is_admin, is_user
@@ -131,11 +133,17 @@ class TestEndToEndSmoke(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(is_user(111111))
         self.assertTrue(is_user(222222))
 
+    def _interaction(self):
+        interaction = mock.MagicMock()
+        interaction.response.send_message = mock.AsyncMock()
+        interaction.response.defer = mock.AsyncMock()
+        interaction.followup.send = mock.AsyncMock()
+        return interaction
+
     async def test_extension_manager_cannot_unload_itself(self):
         bot = self._load_bot()
         cog = bot.get_cog("Extensions")
-        interaction = mock.MagicMock()
-        interaction.response.send_message = mock.AsyncMock()
+        interaction = self._interaction()
         name = "src.commands.admin.extensions"
         await cog._manage_extension(interaction, "unload", name)
         self.assertIn(name, bot.extensions)
@@ -144,11 +152,38 @@ class TestEndToEndSmoke(unittest.IsolatedAsyncioTestCase):
 
     async def test_other_extensions_can_still_be_unloaded(self):
         bot = self._load_bot()
+        bot.sync_application_commands = mock.AsyncMock()
         cog = bot.get_cog("Extensions")
-        interaction = mock.MagicMock()
-        interaction.response.send_message = mock.AsyncMock()
+        interaction = self._interaction()
         await cog._manage_extension(interaction, "unload", "src.commands.general")
         self.assertNotIn("src.commands.general", bot.extensions)
+        interaction.response.defer.assert_awaited_once_with(ephemeral=True)
+        bot.sync_application_commands.assert_awaited_once_with(guild_id=111111)
+        sent = interaction.followup.send.await_args.args[0]
+        self.assertEqual(sent, "✅ Unloaded `src.commands.general`")
+
+    async def test_failed_command_sync_is_reported(self):
+        bot = self._load_bot()
+        response = mock.Mock(status=500, reason="error")
+        bot.sync_application_commands = mock.AsyncMock(
+            side_effect=nextcord.HTTPException(response, "boom")
+        )
+        cog = bot.get_cog("Extensions")
+        interaction = self._interaction()
+        await cog._manage_extension(interaction, "reload", "src.commands.general")
+        self.assertIn("src.commands.general", bot.extensions)
+        sent = interaction.followup.send.await_args.args[0]
+        self.assertIn("could not be updated", sent)
+
+    async def test_failed_action_does_not_sync(self):
+        bot = self._load_bot()
+        bot.sync_application_commands = mock.AsyncMock()
+        cog = bot.get_cog("Extensions")
+        interaction = self._interaction()
+        await cog._manage_extension(interaction, "load", "src.commands.general")
+        bot.sync_application_commands.assert_not_called()
+        sent = interaction.followup.send.await_args.args[0]
+        self.assertIn("Failed to load", sent)
 
     def test_settings_repr_hides_token(self):
         self.assertNotIn("prod-token", repr(load_settings()))
