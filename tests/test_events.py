@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import sys
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -23,8 +24,12 @@ _SETTINGS = Settings(
 )
 
 
-def _member():
-    return SimpleNamespace(display_name="Mole", display_avatar=None)
+def _member(guild_id=111111):
+    return SimpleNamespace(
+        display_name="Mole",
+        display_avatar=None,
+        guild=SimpleNamespace(id=guild_id),
+    )
 
 
 def _channel(name):
@@ -84,6 +89,7 @@ class TestOnVoiceStateUpdate(unittest.IsolatedAsyncioTestCase):
     def _text_channel(self):
         channel = mock.MagicMock(spec=nextcord.TextChannel)
         channel.send = mock.AsyncMock()
+        channel.guild.id = 111111
         return channel
 
     async def test_join_sends_embed_to_text_channel(self):
@@ -106,15 +112,39 @@ class TestOnVoiceStateUpdate(unittest.IsolatedAsyncioTestCase):
 
     async def test_missing_channel_sends_nothing(self):
         self.bot.get_channel.return_value = None
-        await self.cog.on_voice_state_update(
-            _member(), _state(None), _state(_channel("lobby"))
-        )
+        with self.assertLogs("src.events.event", level="WARNING"):
+            await self.cog.on_voice_state_update(
+                _member(), _state(None), _state(_channel("lobby"))
+            )
 
     async def test_non_text_channel_sends_nothing(self):
         self.bot.get_channel.return_value = mock.MagicMock(spec=nextcord.VoiceChannel)
+        with self.assertLogs("src.events.event", level="WARNING"):
+            await self.cog.on_voice_state_update(
+                _member(), _state(None), _state(_channel("lobby"))
+            )
+
+    async def test_other_guild_sends_nothing(self):
+        channel = self._text_channel()
+        self.bot.get_channel.return_value = channel
         await self.cog.on_voice_state_update(
-            _member(), _state(None), _state(_channel("lobby"))
+            _member(guild_id=999999), _state(None), _state(_channel("lobby"))
         )
+        channel.send.assert_not_called()
+
+    async def test_no_configured_guilds_only_reports_channel_guild(self):
+        channel = self._text_channel()
+        self.bot.get_channel.return_value = channel
+        settings = replace(_SETTINGS, guild_ids=())
+        with mock.patch("src.events.event.load_settings", return_value=settings):
+            await self.cog.on_voice_state_update(
+                _member(guild_id=999999), _state(None), _state(_channel("lobby"))
+            )
+            channel.send.assert_not_called()
+            await self.cog.on_voice_state_update(
+                _member(), _state(None), _state(_channel("lobby"))
+            )
+            channel.send.assert_awaited_once()
 
     async def test_send_failure_is_swallowed(self):
         channel = self._text_channel()

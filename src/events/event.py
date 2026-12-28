@@ -59,12 +59,24 @@ class Event(BotCogs):
         if embed is None:
             return
 
-        channel = self.bot.get_channel(load_settings().voice_event_channel_id)
+        settings = load_settings()
+        channel = self.bot.get_channel(settings.voice_event_channel_id)
         if channel is None:
-            log.debug("Voice event text channel not found")
+            log.warning(
+                "Voice event text channel %s not found",
+                settings.voice_event_channel_id,
+            )
             return
         if not isinstance(channel, nextcord.TextChannel):
-            log.debug("Voice event channel is not a text channel")
+            log.warning(
+                "Voice event channel %s is not a text channel",
+                settings.voice_event_channel_id,
+            )
+            return
+
+        # Without configured guilds, only report the channel's own server.
+        allowed_guild_ids = settings.guild_ids or (channel.guild.id,)
+        if member.guild.id not in allowed_guild_ids:
             return
 
         try:

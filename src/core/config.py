@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
@@ -33,7 +33,7 @@ class Settings:
     admin_ids: frozenset[int]
     guild_ids: tuple[int, ...]
     voice_event_channel_id: int
-    discord_bot_token: str
+    discord_bot_token: str = field(repr=False)
 
     @property
     def has_token(self) -> bool:

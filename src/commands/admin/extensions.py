@@ -39,6 +39,13 @@ class Extensions(BotCogs, name="Extensions"):
             )
             return
 
+        # Unloading this cog would remove the only command that can load it back.
+        if action == "unload" and extension == __name__:
+            await interaction.response.send_message(
+                "❌ The extension manager can't unload itself.", ephemeral=True
+            )
+            return
+
         manage = {
             "load": self.bot.load_extension,
             "unload": self.bot.unload_extension,

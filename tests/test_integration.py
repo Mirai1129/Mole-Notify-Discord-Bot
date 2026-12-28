@@ -32,7 +32,7 @@ EXPECTED_EXTENSIONS = {
 EXPECTED_COGS = {"General", "MoleTalkCommand", "Event", "Extensions"}
 
 
-class TestEndToEndSmoke(unittest.TestCase):
+class TestEndToEndSmoke(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         super().setUp()
         self._saved_env = {
@@ -130,6 +130,28 @@ class TestEndToEndSmoke(unittest.TestCase):
         self.assertFalse(is_admin(222222))
         self.assertTrue(is_user(111111))
         self.assertTrue(is_user(222222))
+
+    async def test_extension_manager_cannot_unload_itself(self):
+        bot = self._load_bot()
+        cog = bot.get_cog("Extensions")
+        interaction = mock.MagicMock()
+        interaction.response.send_message = mock.AsyncMock()
+        name = "src.commands.admin.extensions"
+        await cog._manage_extension(interaction, "unload", name)
+        self.assertIn(name, bot.extensions)
+        sent = interaction.response.send_message.await_args.args[0]
+        self.assertIn("can't unload itself", sent)
+
+    async def test_other_extensions_can_still_be_unloaded(self):
+        bot = self._load_bot()
+        cog = bot.get_cog("Extensions")
+        interaction = mock.MagicMock()
+        interaction.response.send_message = mock.AsyncMock()
+        await cog._manage_extension(interaction, "unload", "src.commands.general")
+        self.assertNotIn("src.commands.general", bot.extensions)
+
+    def test_settings_repr_hides_token(self):
+        self.assertNotIn("prod-token", repr(load_settings()))
 
     def test_bot_is_not_running(self):
         bot = self._load_bot()
