@@ -1,6 +1,6 @@
 from nextcord.ext.commands import Bot, Cog
 
 
-class BotCogs(Cog, name="bot"):
-    def __init__(self, bot: Bot):
+class BotCogs(Cog):
+    def __init__(self, bot: Bot) -> None:
         self.bot = bot

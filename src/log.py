@@ -2,6 +2,6 @@ import logging
 
 logging.basicConfig(
     level=logging.INFO,
-    format="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
+    format="%(asctime)s | %(levelname)-8s | %(message)s",
 )
-log = logging.getLogger(__name__)
+log = logging.getLogger("mole_notify")

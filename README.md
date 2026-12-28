@@ -1,18 +1,25 @@
-# Mole-Notify-Discord-bot
+# Mole Notify Discord Bot
 
-A nextcord bot using the cog + extension pattern, loosely modeled on the
-[python-discord/bot](https://github.com/python-discord/bot) project structure.
+Posts a message when someone joins, leaves or switches voice channels.
 
-## Environment settings
+## Setup
 
-```bash
-uv sync            # or: pip install -r requirements.txt
-cp .env.example .env   # then fill in DISCORD_BOT_TOKEN
-cp .config-example.yaml .config.yaml   # then fill in config
-```
+1. Install [uv](https://docs.astral.sh/uv/), then run:
 
-## Running project
+   ```bash
+   uv sync
+   cp .env.example .env
+   cp config-example.yaml config.yaml
+   ```
+
+2. Put your bot token in `.env`.
+3. Put your server, admin and channel IDs in `config.yaml`.
+
+## Run
 
 ```bash
 ./run.sh
 ```
+
+On Windows, run it in Git Bash. To run the test bot instead, set
+`ENV_MODE=beta` in `.env`.

@@ -1,0 +1,2 @@
+# Git Bash and WSL can't run shell scripts with Windows line endings.
+*.sh text eol=lf
