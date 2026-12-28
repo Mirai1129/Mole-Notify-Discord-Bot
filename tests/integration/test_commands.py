@@ -1,4 +1,4 @@
-from tests.integration.fake_discord import FakeDiscordTestCase
+from tests.integration.fake_discord import GUILD_ID, FakeDiscordTestCase
 
 ADMIN = "src.commands.admin.extensions"
 GENERAL = "src.commands.general"
@@ -25,6 +25,29 @@ class TestCommands(FakeDiscordTestCase):
     async def test_everyone_can_use_the_user_commands(self):
         self.assertIn("Pong!", await self.use_command("ping"))
         self.assertEqual(await self.use_command("mole_talk"), "對不起，不行")
+
+    async def test_every_command_use_is_logged(self):
+        channel = {"id": "10", "type": 0, "name": "general", "position": 0}
+        self.state._add_guild_from_data(
+            {"id": str(GUILD_ID), "name": "Server", "channels": [channel]}
+        )
+        with self.assertLogs("mole_notify", "INFO") as logs:
+            await self.use_command("ping", user_id=2)
+            await self.manage("list", user_id=1)
+            await self.manage("list", user_id=2)  # Refused, but still logged.
+        for line in (
+            "Mole (2) in #general(10) used /ping",
+            "Mole (1) in #general(10) used /extensions list",
+            "Mole (2) in #general(10) used /extensions list",
+        ):
+            self.assertIn(f"INFO:mole_notify:{line}", logs.output)
+
+    async def test_command_in_an_unknown_channel_is_logged(self):
+        with self.assertLogs("mole_notify", "INFO") as logs:
+            await self.use_command("ping")
+        self.assertEqual(
+            logs.output, ["INFO:mole_notify:Mole (2) in #unknown(10) used /ping"]
+        )
 
     async def test_unloading_and_loading_updates_discord(self):
         self.assertIn("✅", await self.manage("unload", GENERAL))

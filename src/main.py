@@ -15,6 +15,15 @@ def create_bot() -> commands.Bot:
     async def on_ready() -> None:
         log.info(f"{bot.user} has connected to Discord!")
 
+    @bot.application_command_before_invoke
+    async def log_command(interaction: nextcord.Interaction) -> None:
+        user = f"{interaction.user} ({interaction.user.id})"
+        # Direct messages have no channel name.
+        name = getattr(interaction.channel, "name", "unknown")
+        channel = f"#{name}({interaction.channel_id})"
+        command = f"/{interaction.application_command.qualified_name}"
+        log.info(f"{user} in {channel} used {command}")
+
     for extension in walk_extensions():
         try:
             bot.load_extension(extension)
