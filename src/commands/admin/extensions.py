@@ -65,7 +65,8 @@ class Extensions(BotCogs):
         try:
             action(extension)
             await self.bot.sync_all_application_commands()
-        except commands.ExtensionError, nextcord.HTTPException:
+        except Exception:
+            # Whatever went wrong, the admin needs an answer.
             log.exception(f"{action.__name__} failed for {extension}")
             await interaction.followup.send("❌ That failed. Check the bot's log.")
         else:

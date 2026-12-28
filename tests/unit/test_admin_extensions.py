@@ -92,6 +92,7 @@ class TestExtensions(BotTestCase):
         for method, error in (
             (self.bot.load_extension, extension_error),
             (self.bot.sync_all_application_commands, discord_error),
+            (self.bot.sync_all_application_commands, ConnectionResetError("secret")),
         ):
             method.side_effect = error
             interaction = make_interaction(user_id=1)
