@@ -58,35 +58,21 @@ ENV_MODE=beta ./run.sh
 
 ## Permissions: admin vs user
 
-Permissions are split in exactly one place, `src/core/permissions.py`:
+- **Admin**: anyone whose Discord ID is in `admin_ids` in `config.yaml`.
+  Admin commands use the `@require_admin` decorator from
+  `src/core/permissions.py`.
+- **User**: everyone else. Commands without the decorator are open to all.
 
-- **Admin** — a user whose Discord ID is listed in `admin_ids` in
-  `config.yaml`. Lookups use a `frozenset` (O(1)) loaded from the
-  frozen `Settings` object in `src/core/config.py`.
-- **User** — everyone else, by default. User commands (`ping`, `sorry`,
-  `mole_talk`) need no permission check at all.
+Discord also hides `/extensions` from members who aren't server
+administrators, but server owners can change that, so always keep
+`@require_admin` on admin commands.
 
-Admin commands live under `src/commands/admin/` (currently
-`/extensions load|unload|reload|list`) and are decorated with
-`@require_admin`, which centralises the check and sends a generic
-ephemeral denial to non-admins. Do not add per-command owner checks.
+## Adding commands and events
 
-> `default_member_permissions=administrator` on an admin slash command
-> is only a Discord-side hint for the client UI. It is **not** the
-> security boundary — the runtime `ADMIN_IDS` check is. Server admins
-> can change that Discord permission, so the bot must never trust it.
-
-Extension names passed to `/extensions` must match
-`^[A-Za-z_][A-Za-z0-9_.]*$` and be in the discoverable allowlist
-(`src/utils/extensions.py`); anything else is rejected with a generic
-error, and failures are logged server-side only — exception details
-are never sent to Discord.
-
-## Intents
-
-The bot uses least-privilege intents (`src/main.py`): `guilds` and
-`voice_states` only — what slash commands and voice-state notices
-actually need. It does not request `Intents.all()`.
+Put a new file in `src/commands/` or `src/events/` with a `setup(bot)`
+function. Every `.py` file there is loaded as an extension, so start the
+name of a helper file with `_`. Admins can use `/extensions load`,
+`unload`, `reload` and `list` without restarting the bot.
 
 ## Linting and formatting
 
@@ -102,20 +88,9 @@ Ruff is a dev dependency (`[dependency-groups] dev` in
 
 ## Tests
 
-Stdlib `unittest` only — no extra test dependencies:
-
 ```bash
-python -m unittest discover -s tests -v
+uv run python -m unittest discover -s tests
 ```
 
-Tests use temporary config / `.env` files and mocked Discord
-objects, so they never touch the real bot token or the network.
-`bot.run()` is never called. To run them, `nextcord`,
-`python-dotenv` and `pyyaml` need to be installed (`uv sync`).
-
-`tests/test_config.py` covers prod/beta settings, `test_permissions.py`
-covers the admin/user split, `test_extensions_discovery.py` covers
-extension discovery, `test_main.py` covers intents and bot startup,
-`test_events.py` covers voice-event embeds, and
-`test_integration.py` is an end-to-end smoke test that loads the bot
-with dummy prod and beta configs.
+The tests use temporary config files and a fake Discord, so they never
+touch the real bot token or the network.

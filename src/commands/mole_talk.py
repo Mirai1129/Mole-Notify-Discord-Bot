@@ -1,21 +1,12 @@
-from __future__ import annotations
-
 import nextcord
 from nextcord.ext import commands
 
 from src.core.config import load_settings
 from src.core.core import BotCogs
 
-__all__ = ["MoleTalkCommand", "setup"]
-
-_GUILD_IDS = list(load_settings().guild_ids)
-
 
 class MoleTalkCommand(BotCogs):
-    def __init__(self, bot: commands.Bot) -> None:
-        super().__init__(bot=bot)
-
-    @nextcord.slash_command(description="摩爾對話", guild_ids=_GUILD_IDS)
+    @nextcord.slash_command(description="摩爾對話", guild_ids=load_settings().guild_ids)
     async def mole_talk(self, interaction: nextcord.Interaction) -> None:
         await interaction.response.send_message("對不起，不行")
 

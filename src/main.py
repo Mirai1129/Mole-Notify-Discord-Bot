@@ -1,59 +1,37 @@
-from __future__ import annotations
-
 import sys
 
 import nextcord
 from nextcord.ext import commands
 
 from src.core.config import load_settings
-from src.log import get_logger, setup_logging
+from src.log import log
 from src.utils.extensions import walk_extensions
-
-__all__ = ["create_bot", "load_extensions", "main"]
-
-log = get_logger(__name__)
-
-
-def _build_intents() -> nextcord.Intents:
-    return nextcord.Intents(guilds=True, voice_states=True)
 
 
 def create_bot() -> commands.Bot:
-    bot = commands.Bot(intents=_build_intents())
+    bot = commands.Bot(intents=nextcord.Intents(guilds=True, voice_states=True))
 
     @bot.event
     async def on_ready() -> None:
-        log.info("%s has connected to Discord!", bot.user)
+        log.info(f"{bot.user} has connected to Discord!")
 
-    return bot
-
-
-def load_extensions(bot: commands.Bot) -> None:
     for extension in walk_extensions():
         try:
             bot.load_extension(extension)
-            log.info("Loaded extension: %s", extension)
+            log.info(f"Loaded extension: {extension}")
         except commands.ExtensionError:
-            log.exception("Failed to load extension: %s", extension)
+            log.exception(f"Failed to load extension: {extension}")
+    return bot
 
 
-def main() -> int:
-    setup_logging()
+def main() -> None:
     settings = load_settings()
-    log.info("Starting in %s mode", settings.mode)
-    if not settings.has_token:
-        log.error(
-            "%s is not set for mode %s. Set it in .env and try again.",
-            settings.token_env_var,
-            settings.mode,
-        )
-        return 2
+    if not settings.token:
+        sys.exit(f"No bot token for {settings.mode} mode. Set it in .env.")
 
-    bot = create_bot()
-    load_extensions(bot)
-    bot.run(settings.discord_bot_token)
-    return 0
+    log.info(f"Starting in {settings.mode} mode")
+    create_bot().run(settings.token)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
