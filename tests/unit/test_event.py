@@ -2,7 +2,7 @@ from unittest import mock
 
 import nextcord
 
-from src.events.event import Event
+from src.events.event import Event, setup
 from tests.base import PROD, BotTestCase
 
 
@@ -64,3 +64,7 @@ class TestVoiceEvents(BotTestCase):
         self.channel.send.side_effect = nextcord.HTTPException(mock.Mock(), "boom")
         with self.assertLogs("mole_notify", "ERROR"):
             await self.send(voice(), voice("a"))
+
+    def test_setup_adds_the_cog(self):
+        setup(self.bot)
+        self.assertIsInstance(self.bot.add_cog.call_args.args[0], Event)
