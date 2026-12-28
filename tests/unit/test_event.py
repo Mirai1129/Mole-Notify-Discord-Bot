@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from unittest import mock
 
 import nextcord
@@ -20,6 +21,7 @@ class TestVoiceEvents(BotTestCase):
 
     async def send(self, before, after, guild_id=111):
         member = mock.Mock(display_name="Mole")
+        member.display_avatar.url = "https://example.com/mole.png"
         member.guild.id = guild_id
         await Event(self.bot).on_voice_state_update(member, before, after)
 
@@ -37,6 +39,13 @@ class TestVoiceEvents(BotTestCase):
                 self.assertEqual(embed.color, color)
                 self.assertEqual(embed.author.name, "Mole")
         self.bot.get_channel.assert_called_with(10)
+
+    async def test_message_shows_the_avatar_and_the_time(self):
+        start = datetime.now(UTC)
+        await self.send(voice(), voice("a"))
+        embed = self.channel.send.await_args.kwargs["embed"]
+        self.assertEqual(embed.author.icon_url, "https://example.com/mole.png")
+        self.assertTrue(start <= embed.timestamp <= datetime.now(UTC))
 
     async def test_mute_or_deafen_sends_nothing(self):
         same = voice("a")

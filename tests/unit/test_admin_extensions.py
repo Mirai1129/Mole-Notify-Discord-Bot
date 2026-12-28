@@ -74,6 +74,30 @@ class TestExtensions(BotTestCase):
                 reply = await self.run_command(command, *args, user_id=2)
                 self.assertIn("not allowed", reply)
 
+    async def test_replies_are_only_visible_to_the_admin(self):
+        for command, args in (
+            (self.cog.list_all, []),
+            (self.cog.unload, [self.extensions.__name__]),
+        ):
+            interaction = make_interaction(user_id=1)
+            await command.callback(self.cog, interaction, *args)
+            interaction.response.send_message.assert_awaited_once_with(
+                mock.ANY, ephemeral=True
+            )
+
+        # The replies after a defer are as visible as the defer itself.
+        interaction = make_interaction(user_id=1)
+        await self.cog.load.callback(self.cog, interaction, GENERAL)
+        interaction.response.defer.assert_awaited_once_with(ephemeral=True)
+
+    async def test_run_asks_discord_to_wait_before_the_change(self):
+        steps = []
+        interaction = make_interaction(user_id=1)
+        interaction.response.defer.side_effect = lambda **_: steps.append("wait")
+        self.bot.load_extension.side_effect = lambda _: steps.append("load")
+        await self.cog._run(interaction, self.bot.load_extension, GENERAL)
+        self.assertEqual(steps, ["wait", "load"])
+
     async def test_run_updates_discord_after_the_change(self):
         await self.cog._run(make_interaction(1), self.bot.load_extension, GENERAL)
         self.bot.sync_all_application_commands.assert_awaited_once_with()

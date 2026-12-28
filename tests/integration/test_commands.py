@@ -15,6 +15,13 @@ class TestCommands(FakeDiscordTestCase):
     async def test_commands_are_registered_on_discord(self):
         self.assertEqual(set(self.commands), ALL_COMMANDS)
 
+    async def test_only_the_admin_command_is_hidden_from_members(self):
+        administrator = "8"
+        self.assertEqual(
+            self.commands["extensions"]["default_member_permissions"], administrator
+        )
+        self.assertNotIn("default_member_permissions", self.commands["ping"])
+
     async def test_everyone_can_use_the_user_commands(self):
         self.assertIn("Pong!", await self.use_command("ping"))
         self.assertEqual(await self.use_command("mole_talk"), "對不起，不行")

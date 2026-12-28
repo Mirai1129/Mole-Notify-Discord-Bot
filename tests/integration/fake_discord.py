@@ -1,3 +1,4 @@
+from itertools import count
 from unittest import mock
 
 import nextcord
@@ -15,6 +16,7 @@ class FakeDiscordTestCase(BotTestCase):
     def setUp(self):
         super().setUp()
         self.commands = {}  # What Discord shows to users, by command name.
+        self.new_ids = count(1001)
         self.replies = mock.AsyncMock()
         for target, name in (
             (nextcord.InteractionResponse, "send_message"),
@@ -43,8 +45,9 @@ class FakeDiscordTestCase(BotTestCase):
         return list(self.commands.values())
 
     async def _save_command(self, application_id, guild_id, payload):
+        saved = self.commands.get(payload["name"])
         ids = {
-            "id": str(1000 + len(payload["name"])),
+            "id": saved["id"] if saved else str(next(self.new_ids)),
             "application_id": str(application_id),
             "guild_id": str(guild_id),
             "version": "1",
